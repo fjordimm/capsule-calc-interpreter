@@ -384,7 +384,7 @@ mod tests {
         let Term::Lambda(_, Some(body)) = function.as_ref() else {
             panic!("expected composition lambda");
         };
-        assert!(contains_function(body, "TO_CHURCH_BOOL"));
+        assert!(matches!(body.as_ref(), Term::IfThenElse(_, _, _)));
     }
 
     fn binary_operator_name(term: &Term) -> String {
@@ -448,17 +448,15 @@ mod tests {
         assert_eq!(binary_operator_name(right), "`MUL`");
     }
 
-    fn contains_function(term: &Term, expected_name: &str) -> bool {
+    fn contains_if_then_else(term: &Term) -> bool {
         match term {
-            Term::ConstFuncUnary(function) => function.as_str() == format!("`{expected_name}`"),
-            Term::ConstFuncBinary(function) => function.as_str() == format!("`{expected_name}`"),
             Term::Application(Some(function), Some(argument)) => {
-                contains_function(function, expected_name)
-                    || contains_function(argument, expected_name)
+                contains_if_then_else(function) || contains_if_then_else(argument)
             }
             Term::Lambda(_, Some(body)) | Term::Assignment(_, Some(body)) => {
-                contains_function(body, expected_name)
+                contains_if_then_else(body)
             }
+            Term::IfThenElse(_, _, _) => true,
             _ => false,
         }
     }
@@ -477,17 +475,20 @@ mod tests {
     #[test]
     fn parses_if_then_else_and_while_do() {
         let conditional = parse(&lex("if true then 1 else 2"));
-        assert!(contains_function(&conditional, "TO_CHURCH_BOOL"));
+        assert!(matches!(
+            conditional.as_ref(),
+            Term::IfThenElse(Some(_), Some(_), Some(_))
+        ));
 
         let loop_term = parse(&lex("while false do unit"));
-        assert!(contains_function(&loop_term, "TO_CHURCH_BOOL"));
+        assert!(contains_if_then_else(&loop_term));
         assert!(contains_assignment(&loop_term));
     }
 
     #[test]
     fn parses_let_and_letrec_with_nested_terms() {
         let let_term = parse(&lex("let x be if true then 1 else 2 in x"));
-        assert!(contains_function(&let_term, "TO_CHURCH_BOOL"));
+        assert!(contains_if_then_else(&let_term));
         assert!(matches!(
             let_term.as_ref(),
             Term::Application(Some(binding), Some(_))
