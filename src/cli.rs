@@ -1,9 +1,12 @@
+use crate::capsule_calc::equivalence::{check_terms_equivalent, TermEquivalenceResult};
 use crate::capsule_calc::garbage_collection::collect_garbage;
 use crate::capsule_calc::interpreting::{is_irreducible, take_step_lazy};
-use crate::capsule_calc::{Environment, Term};
 use crate::capsule_calc::{displaying::display_capsule, interpreting::take_step};
+use crate::capsule_calc::{Environment, Term};
 use crate::compiler::compile;
 use std::io::{self, Write};
+
+const CORRECTNESS_TEST_STEP_LIMIT: usize = 5000;
 
 pub fn start_cli() -> io::Result<()> {
     let stdin = io::stdin();
@@ -39,7 +42,74 @@ pub fn start_cli() -> io::Result<()> {
 }
 
 fn do_correctness_tests() -> io::Result<()> {
+    for entry in std::fs::read_dir("tests/starting_term")? {
+        let entry = entry?;
+        if !entry.file_type()?.is_file() {
+            continue;
+        }
+
+        let file_name = entry.file_name();
+        println!("\nRunning test for '{}':", file_name.to_string_lossy());
+
+        let starting_input = std::fs::read_to_string(entry.path())?;
+        let reduced_path = std::path::Path::new("tests/reduced_term").join(&file_name);
+        let reduced_input = match std::fs::read_to_string(reduced_path) {
+            Ok(input) => input,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                println!("  \x1b[33mCould not find corresponding file.\x1b[0m");
+                continue;
+            }
+            Err(error) => return Err(error),
+        };
+
+        let starting_term = compile(&starting_input);
+        let reduced_term = compile(&reduced_input);
+        run_correctness_test(
+            starting_term.clone(),
+            &reduced_term,
+            take_step,
+            "Call by value",
+        );
+        run_correctness_test(starting_term, &reduced_term, take_step_lazy, "Call by name");
+    }
+
     Ok(())
+}
+
+fn run_correctness_test(
+    mut term: Box<Term>,
+    reduced_term: &Term,
+    step: fn(&mut Box<Term>, &mut Environment),
+    strategy: &str,
+) {
+    let mut environment = Environment::new();
+    for _ in 0..CORRECTNESS_TEST_STEP_LIMIT {
+        if is_irreducible(&term) {
+            break;
+        }
+        step(&mut term, &mut environment);
+    }
+
+    if !is_irreducible(&term) {
+        println!(
+            "  \x1b[33mDid not fully reduce after {CORRECTNESS_TEST_STEP_LIMIT} steps.\x1b[0m"
+        );
+    }
+
+    match check_terms_equivalent(term.as_ref(), reduced_term) {
+        TermEquivalenceResult::Ok(true) => {
+            println!("  {strategy} \x1b[32mSUCCEEDED\x1b[0m");
+        }
+        TermEquivalenceResult::Ok(false) => {
+            println!("  {strategy} \x1b[31mFAILED\x1b[0m");
+        }
+        TermEquivalenceResult::EncounteredFreeVar => {
+            println!("  \x1b[33mEncountered a free variable while checking equivalence\x1b[0m");
+        }
+        TermEquivalenceResult::Error => {
+            println!("  \x1b[33mEncountered an error while checking equivalence\x1b[0m");
+        }
+    }
 }
 
 fn start_interactive_stepper(mut term: Box<Term>, mut environment: Environment) -> io::Result<()> {
