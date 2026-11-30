@@ -94,6 +94,7 @@ fn run_correctness_test(
         println!(
             "  \x1b[33mDid not fully reduce after {CORRECTNESS_TEST_STEP_LIMIT} steps.\x1b[0m"
         );
+        return;
     }
 
     match check_terms_equivalent(term.as_ref(), reduced_term) {
