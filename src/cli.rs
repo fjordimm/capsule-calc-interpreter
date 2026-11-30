@@ -121,8 +121,8 @@ fn start_interactive_stepper(mut term: Box<Term>, mut environment: Environment) 
         println!("{}", "-".repeat(80));
         println!("Iteration #{}", iteration);
         match is_irreducible(&term) {
-            true => println!("(NOT reducible)"),
-            false => println!("(reducible)"),
+            true => println!("\x1b[34m(NOT reducible)\x1b[0m"),
+            false => println!("\x1b[35m(reducible)\x1b[0m"),
         }
         println!();
         println!("{}", display_capsule(&term, &environment));
