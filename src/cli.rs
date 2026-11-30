@@ -6,15 +6,43 @@ use crate::compiler::compile;
 use std::io::{self, Write};
 
 pub fn start_cli() -> io::Result<()> {
-    let input = std::fs::read_to_string("cli_input.txt")?;
+    let stdin = io::stdin();
+    loop {
+        println!("Options:");
+        println!(" 1. Do correctness tests.");
+        println!(" 2. Start interactive stepper using the term in 'cli_input.txt'.");
+        print!("Select an option (1, 2, or q to quit): ");
+        io::stdout().flush()?;
 
-    let term = compile(&input);
-    let environment = Environment::new();
+        let mut choice = String::new();
+        if stdin.read_line(&mut choice)? == 0 {
+            return Ok(());
+        }
 
-    start_stepping_cli(term, environment)
+        match choice.trim() {
+            "1" => {
+                return do_correctness_tests();
+            }
+            "2" => {
+                let input = std::fs::read_to_string("cli_input.txt")?;
+                let term = compile(&input);
+                let environment = Environment::new();
+
+                return start_interactive_stepper(term, environment);
+            }
+            "q" => {
+                return Ok(());
+            }
+            _ => println!("Invalid option. Please enter 1, 2, or q.\n"),
+        }
+    }
 }
 
-fn start_stepping_cli(mut term: Box<Term>, mut environment: Environment) -> io::Result<()> {
+fn do_correctness_tests() -> io::Result<()> {
+    Ok(())
+}
+
+fn start_interactive_stepper(mut term: Box<Term>, mut environment: Environment) -> io::Result<()> {
     let stdin = io::stdin();
     let mut iteration = 1;
     let mut doing_lazy = false;
