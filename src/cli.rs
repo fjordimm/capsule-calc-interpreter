@@ -2,9 +2,19 @@ use crate::capsule_calc::garbage_collection::collect_garbage;
 use crate::capsule_calc::interpreting::{is_irreducible, take_step_lazy};
 use crate::capsule_calc::{Environment, Term};
 use crate::capsule_calc::{displaying::display_capsule, interpreting::take_step};
+use crate::compiler::compile;
 use std::io::{self, Write};
 
-pub fn start_cli(mut term: Box<Term>, mut environment: Environment) -> io::Result<()> {
+pub fn start_cli() -> io::Result<()> {
+    let input = std::fs::read_to_string("cli_input.txt")?;
+
+    let term = compile(&input);
+    let environment = Environment::new();
+
+    start_stepping_cli(term, environment)
+}
+
+fn start_stepping_cli(mut term: Box<Term>, mut environment: Environment) -> io::Result<()> {
     let stdin = io::stdin();
     let mut iteration = 1;
     let mut doing_lazy = false;
