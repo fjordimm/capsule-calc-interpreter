@@ -1,4 +1,3 @@
-use crate::analysis::can_do_lazy;
 use crate::capsule_calc::equivalence::{TermEquivalenceResult, check_terms_equivalent};
 use crate::capsule_calc::garbage_collection::collect_garbage;
 use crate::capsule_calc::interpreting::{is_irreducible, take_step_lazy};
@@ -127,10 +126,6 @@ pub fn start_interactive_stepper(
         match is_irreducible(&term) {
             true => println!("\x1b[34m(NOT reducible)\x1b[0m"),
             false => println!("\x1b[35m(reducible)\x1b[0m"),
-        }
-        match can_do_lazy(&term, &environment) {
-            true => println!("\x1b[32m(lazy step valid)\x1b[0m"),
-            false => println!("\x1b[31m(lazy step NOT valid)\x1b[0m"),
         }
         println!();
         println!("{}", display_capsule(&term, &environment));
