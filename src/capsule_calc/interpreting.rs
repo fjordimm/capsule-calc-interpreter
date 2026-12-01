@@ -127,7 +127,7 @@ pub fn take_step_lazy(term: &mut Box<Term>, environment: &mut Environment) {
                     }
                     t1_s => {
                         if !is_irreducible(t2_s) {
-                            take_step(t2_s, environment);
+                            take_step_lazy(t2_s, environment);
                         } else {
                             match (t1_s, t2_s.as_mut()) {
                                 (
@@ -169,7 +169,7 @@ pub fn take_step_lazy(term: &mut Box<Term>, environment: &mut Environment) {
             let condition_s = some_or_panic_rm(condition);
 
             if !is_irreducible(condition_s) {
-                take_step(condition_s, environment);
+                take_step_lazy(condition_s, environment);
             } else {
                 match condition_s.as_ref() {
                     Term::Const(Const::Bool(condition_val)) => {
