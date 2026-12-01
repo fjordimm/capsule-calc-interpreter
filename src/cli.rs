@@ -148,9 +148,9 @@ pub fn start_interactive_stepper(
                     println!("  l      Take a lazy-evaluation step");
                     println!("  g      Collect garbage");
                     #[rustfmt::skip]
-                    println!("  <n>    Take up to n steps, stopping if irreducible, and collect garbage");
+                    println!("  <n>    Take up to n steps, stopping if irreducible");
                     #[rustfmt::skip]
-                    println!("  l<n>   Take up to n lazy-evaluation steps, stopping if irreducible, and collect garbage");
+                    println!("  l<n>   Take up to n lazy-evaluation steps, stopping if irreducible");
                     println!("  h      Display this help message");
                     println!("  q      Quit");
                     println!();
@@ -181,7 +181,6 @@ pub fn start_interactive_stepper(
                             take_step_lazy(&mut term, &mut environment);
                             iteration += 1;
                         }
-                        collect_garbage(&term, &mut environment);
                         break;
                     }
                     _ => {
@@ -201,7 +200,6 @@ pub fn start_interactive_stepper(
                             take_step(&mut term, &mut environment);
                             iteration += 1;
                         }
-                        collect_garbage(&term, &mut environment);
                         break;
                     }
                     _ => {
