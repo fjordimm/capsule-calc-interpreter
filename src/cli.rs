@@ -1,8 +1,8 @@
-use crate::capsule_calc::equivalence::{check_terms_equivalent, TermEquivalenceResult};
+use crate::capsule_calc::equivalence::{TermEquivalenceResult, check_terms_equivalent};
 use crate::capsule_calc::garbage_collection::collect_garbage;
 use crate::capsule_calc::interpreting::{is_irreducible, take_step_lazy};
-use crate::capsule_calc::{displaying::display_capsule, interpreting::take_step};
 use crate::capsule_calc::{Environment, Term};
+use crate::capsule_calc::{displaying::display_capsule, interpreting::take_step};
 use crate::compiler::compile;
 use std::io::{self, Write};
 
@@ -113,10 +113,12 @@ fn run_correctness_test(
     }
 }
 
-pub fn start_interactive_stepper(mut term: Box<Term>, mut environment: Environment) -> io::Result<()> {
+pub fn start_interactive_stepper(
+    mut term: Box<Term>,
+    mut environment: Environment,
+) -> io::Result<()> {
     let stdin = io::stdin();
     let mut iteration = 1;
-    let mut doing_lazy = false;
 
     loop {
         println!("{}", "-".repeat(80));
@@ -142,14 +144,13 @@ pub fn start_interactive_stepper(mut term: Box<Term>, mut environment: Environme
                 "h" => {
                     println!();
                     println!("Commands:");
-                    println!("  Enter  Take a step and collect garbage");
-                    println!("  s      Take a step without collecting garbage");
+                    println!("  Enter  Take a step");
+                    println!("  l      Take a lazy-evaluation step");
                     println!("  g      Collect garbage");
                     #[rustfmt::skip]
                     println!("  <n>    Take up to n steps, stopping if irreducible, and collect garbage");
                     #[rustfmt::skip]
-                    println!("  <n>s   Take up to n steps, stopping if irreducible, without collecting garbage");
-                    println!("  l      Toggle lazy evaluation");
+                    println!("  l<n>   Take up to n lazy-evaluation steps, stopping if irreducible, and collect garbage");
                     println!("  h      Display this help message");
                     println!("  q      Quit");
                     println!();
@@ -158,13 +159,12 @@ pub fn start_interactive_stepper(mut term: Box<Term>, mut environment: Environme
                 }
                 "q" => return Ok(()),
                 "" => {
-                    take_step_lazy_or_not(&mut term, &mut environment, doing_lazy);
-                    collect_garbage(&term, &mut environment);
+                    take_step(&mut term, &mut environment);
                     iteration += 1;
                     break;
                 }
-                "s" => {
-                    take_step_lazy_or_not(&mut term, &mut environment, doing_lazy);
+                "l" => {
+                    take_step_lazy(&mut term, &mut environment);
                     iteration += 1;
                     break;
                 }
@@ -172,49 +172,33 @@ pub fn start_interactive_stepper(mut term: Box<Term>, mut environment: Environme
                     collect_garbage(&term, &mut environment);
                     break;
                 }
-                "l" => {
-                    doing_lazy = !doing_lazy;
-                    println!();
-                    println!(
-                        "Lazy evaluation is now {}",
-                        match doing_lazy {
-                            true => "ON",
-                            false => "OFF",
-                        }
-                    );
-                    println!();
-                    print!("Enter command, or `h` for help: ");
-                    io::stdout().flush()?;
-                }
-                command if command.ends_with('s') => {
-                    let steps = command.strip_suffix('s').unwrap_or("");
-                    match steps.parse::<usize>() {
-                        Ok(steps) => {
-                            for _ in 0..steps {
-                                if is_irreducible(&term) {
-                                    break;
-                                }
-                                take_step_lazy_or_not(&mut term, &mut environment, doing_lazy);
-                                iteration += 1;
+                command if command.starts_with('l') => match command[1..].parse::<usize>() {
+                    Ok(steps) => {
+                        for _ in 0..steps {
+                            if is_irreducible(&term) {
+                                break;
                             }
-                            break;
+                            take_step_lazy(&mut term, &mut environment);
+                            iteration += 1;
                         }
-                        _ => {
-                            println!();
-                            println!("Unknown command.");
-                            println!();
-                            print!("Enter command, or `h` for help: ");
-                            io::stdout().flush()?;
-                        }
+                        collect_garbage(&term, &mut environment);
+                        break;
                     }
-                }
+                    _ => {
+                        println!();
+                        println!("Unknown command.");
+                        println!();
+                        print!("Enter command, or `h` for help: ");
+                        io::stdout().flush()?;
+                    }
+                },
                 command => match command.parse::<usize>() {
                     Ok(steps) => {
                         for _ in 0..steps {
                             if is_irreducible(&term) {
                                 break;
                             }
-                            take_step_lazy_or_not(&mut term, &mut environment, doing_lazy);
+                            take_step(&mut term, &mut environment);
                             iteration += 1;
                         }
                         collect_garbage(&term, &mut environment);
@@ -230,13 +214,5 @@ pub fn start_interactive_stepper(mut term: Box<Term>, mut environment: Environme
                 },
             }
         }
-    }
-}
-
-fn take_step_lazy_or_not(term: &mut Box<Term>, environment: &mut Environment, doing_lazy: bool) {
-    if doing_lazy {
-        take_step_lazy(term, environment);
-    } else {
-        take_step(term, environment);
     }
 }
