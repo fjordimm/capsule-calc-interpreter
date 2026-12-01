@@ -1,0 +1,5 @@
+let x be 111 in (
+    let a be x in (
+        (x := 222) + a
+    )
+)

@@ -41,7 +41,7 @@ pub fn start_cli() -> io::Result<()> {
     }
 }
 
-fn do_correctness_tests() -> io::Result<()> {
+pub fn do_correctness_tests() -> io::Result<()> {
     for entry in std::fs::read_dir("tests/starting_term")? {
         let entry = entry?;
         if !entry.file_type()?.is_file() {
@@ -113,7 +113,7 @@ fn run_correctness_test(
     }
 }
 
-fn start_interactive_stepper(mut term: Box<Term>, mut environment: Environment) -> io::Result<()> {
+pub fn start_interactive_stepper(mut term: Box<Term>, mut environment: Environment) -> io::Result<()> {
     let stdin = io::stdin();
     let mut iteration = 1;
     let mut doing_lazy = false;
