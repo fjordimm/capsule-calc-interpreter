@@ -1,0 +1,6 @@
+let x be 5 in (
+    let a be x in (
+        y := 4;
+        a + y
+    )
+)
